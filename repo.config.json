@@ -1,0 +1,14 @@
+{
+  "name": "My Sileo Repo",
+  "label": "MyRepo",
+  "origin": "MyRepo",
+  "description": "A jailbreak repo hosted on GitHub Pages",
+  "maintainer": "Your Name <you@example.com>",
+  "homepage": "https://github.com/USER/REPO",
+  "base_url": "",
+  "tint": "#4f8cff",
+  "suite": "stable",
+  "codename": "ios",
+  "version": "1.0",
+  "architectures": ["iphoneos-arm64", "iphoneos-arm"]
+}

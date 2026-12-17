@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>{{REPO_NAME}}</title>
+<style>
+  :root {
+    --tint: {{TINT}};
+    --bg: #0d0f14;
+    --card: #161a22;
+    --line: #252b36;
+    --text: #eef1f6;
+    --muted: #9aa4b2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 500px at 50% -200px, color-mix(in srgb, var(--tint) 28%, transparent), transparent), var(--bg);
+    color: var(--text);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
+  header { padding: 8px 0 28px; }
+  h1 { font-size: 32px; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.02em; }
+  .desc { color: var(--muted); margin: 0 0 22px; white-space: pre-line; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 11px 18px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); text-decoration: none;
+    font-size: 15px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .btn.primary { background: var(--tint); border-color: var(--tint); color: #fff; }
+  .btn.small { padding: 7px 12px; font-size: 13px; border-radius: 9px; white-space: nowrap; }
+  .btn:active { transform: scale(0.98); }
+  .urlrow {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px 14px; overflow-x: auto;
+  }
+  .urlrow code { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); white-space: nowrap; }
+  h2 { font-size: 19px; margin: 30px 0 14px; display: flex; align-items: center; gap: 8px; }
+  .count { font-size: 12px; font-weight: 600; color: var(--tint); background: color-mix(in srgb, var(--tint) 16%, transparent); padding: 2px 9px; border-radius: 999px; }
+  .pkgs { display: grid; gap: 12px; }
+  .pkg {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 16px 18px;
+  }
+  .pkg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .pkg h3 { font-size: 17px; margin: 0; line-height: 1.35; }
+  .ver { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+  .meta { font-size: 12.5px; color: var(--muted); margin-top: 4px; word-break: break-all; }
+  .meta code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .pkg p { margin: 10px 0 12px; color: #cfd6e2; font-size: 14.5px; white-space: pre-line; }
+  .links { display: flex; gap: 16px; font-size: 13.5px; }
+  .links a { color: var(--tint); text-decoration: none; }
+  .empty { color: var(--muted); font-size: 14px; }
+  footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; white-space: pre-line; }
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px);
+    background: #1f2530; border: 1px solid var(--line); color: var(--text);
+    padding: 9px 16px; border-radius: 999px; font-size: 14px;
+    opacity: 0; pointer-events: none; transition: all .2s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>{{REPO_NAME}}</h1>
+    <p class="desc">{{REPO_DESCRIPTION}}</p>
+    <div class="actions">
+      <a id="add-sileo" class="btn primary" href="#">添加到 Sileo</a>
+      <button id="copy-url" class="btn" type="button">复制源地址</button>
+    </div>
+    <div class="urlrow"><code id="repo-url">…</code></div>
+  </header>
+
+  <section>
+    <h2>软件包 <span class="count">{{PACKAGE_COUNT}}</span></h2>
+    <div class="pkgs">
+<!--PACKAGES-->
+    </div>
+  </section>
+
+  <footer>
+    维护者：{{REPO_MAINTAINER}}
+    <br>主页：<a href="{{REPO_HOMEPAGE}}" style="color:var(--tint)">{{REPO_HOMEPAGE}}</a>
+  </footer>
+</main>
+<div class="toast" id="toast">已复制源地址</div>
+<script>
+(function () {
+  var base = location.origin + location.pathname.replace(/\/?$/, '/');
+  var urlEl = document.getElementById('repo-url');
+  var addBtn = document.getElementById('add-sileo');
+  var copyBtn = document.getElementById('copy-url');
+  var toast = document.getElementById('toast');
+  urlEl.textContent = base;
+  addBtn.href = 'sileo://source/' + base;
+
+  function showToast(msg) {
+    toast.textContent = msg || '已复制源地址';
+    toast.classList.add('show');
+    setTimeout(function () { toast.classList.remove('show'); }, 1600);
+  }
+  copyBtn.addEventListener('click', function () {
+    var done = function () { showToast('已复制源地址'); };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(base).then(done, fallback);
+    } else {
+      fallback();
+    }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = base;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { showToast('长按上方地址复制'); }
+      document.body.removeChild(ta);
+    }
+  });
+})();
+</script>
+</body>
+</html>
