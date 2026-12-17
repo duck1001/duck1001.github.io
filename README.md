@@ -33,12 +33,12 @@ _site/
 
 ## 一、部署到 GitHub Pages
 
-1. 在 GitHub 新建一个 **public** 仓库（免费账号的 Pages 要求公开仓库），例如 `repo`。
+1. 在 GitHub 新建一个 **public** 仓库（免费账号的 Pages 要求公开仓库），`duck1001.github.io`（用户主页仓库，Pages 直接挂在域名根）。
 2. 本地已初始化好 git 仓库并完成首次提交，只需绑定远程并推送：
 
    ```sh
    cd sileo-repo
-   git remote add origin https://github.com/<USER>/<REPO>.git
+   git remote add origin https://github.com/duck1001/duck1001.github.io.git
    git push -u origin main
    ```
 
@@ -48,13 +48,13 @@ _site/
    git init -b main
    git add .
    git commit -m "init sileo repo"
-   git remote add origin https://github.com/<USER>/<REPO>.git
+   git remote add origin https://github.com/duck1001/duck1001.github.io.git
    git push -u origin main
    ```
 
 3. 打开仓库 **Settings → Pages → Build and deployment → Source**，选 **GitHub Actions**。
 4. 到 **Actions** 页确认 `Build Sileo Repo` 工作流成功（push 会自动触发；改完 Pages 设置后也可以手动 Run workflow）。
-5. 站点地址：`https://<USER>.github.io/<REPO>/`。
+5. 站点地址：`https://duck1001.github.io/`。
 
 首次推送时 Pages 还没开，`configure-pages` 那步可能失败；按第 3 步打开 Pages 后重跑一次工作流即可。
 
@@ -69,7 +69,7 @@ _site/
 | `description` | `Release` 的 `Description` 和落地页副标题 |
 | `maintainer` | 默认作者/维护者（control 里没写 Author 时用它补） |
 | `homepage` | 落地页底部的主页链接 |
-| `base_url` | 站点根 URL，如 `https://<USER>.github.io/<REPO>`（不带末尾 `/`）。在 GitHub Actions 里留空也会自动按 `GITHUB_REPOSITORY` 推导；本地构建时建议填上，用于把 `SileoDepiction: depictions/xxx.json` 这类相对路径补成绝对 URL |
+| `base_url` | 站点根 URL，如 `https://duck1001.github.io`（不带末尾 `/`）。在 GitHub Actions 里留空也会自动按 `GITHUB_REPOSITORY` 推导；本地构建时建议填上，用于把 `SileoDepiction: depictions/xxx.json` 这类相对路径补成绝对 URL |
 | `tint` | 落地页主题色 |
 | `architectures` | `Release` 的 `Architectures`，默认 `iphoneos-arm64 iphoneos-arm` |
 
@@ -77,9 +77,9 @@ _site/
 
 ## 三、在 Sileo 里添加
 
-- 浏览器打开 `https://<USER>.github.io/<REPO>/`，点 **添加到 Sileo**（按钮指向 `sileo://source/https://<USER>.github.io/<REPO>/`）。
-- 或者打开 `sileo://source/https://<USER>.github.io/<REPO>/` 这个链接，Sileo 会弹出“添加源”并预填地址，点添加即可。
-- 手动添加：Sileo → 源 → 左上角 `+` → 输入 `https://<USER>.github.io/<REPO>/`（HTTPS，末尾带 `/`）。
+- 浏览器打开 `https://duck1001.github.io/`，点 **添加到 Sileo**（按钮指向 `sileo://source/https://duck1001.github.io/`）。
+- 或者打开 `sileo://source/https://duck1001.github.io/` 这个链接，Sileo 会弹出“添加源”并预填地址，点添加即可。
+- 手动添加：Sileo → 源 → 左上角 `+` → 输入 `https://duck1001.github.io/`（HTTPS，末尾带 `/`）。
 
 单包跳转链接：`sileo://package/<package id>`（落地页每个包的“在 Sileo 打开”按钮就是这个）。
 

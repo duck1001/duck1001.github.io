@@ -2,8 +2,8 @@ TARGET := iphone:clang:latest:15.0
 INSTALL_TARGET_PROCESSES = SpringBoard
 ARCHS = arm64 arm64e
 
-# Rootless（Dopamine / Taurine 等无根越狱）。
-# Rootful 设备删掉这行，并把 control 里的 Architecture 改成 iphoneos-arm。
+# RootHide / rootless（iphoneos-arm64，安装到 /var/jb）。
+# 仓库只收 RootHide iOS 15–16 的 iphoneos-arm64 包，Rootful 包会被 build_repo.py 过滤掉。
 THEOS_PACKAGE_SCHEME = rootless
 
 include $(THEOS)/makefiles/common.mk

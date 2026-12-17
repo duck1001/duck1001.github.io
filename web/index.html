@@ -3,128 +3,357 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="dark light">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#05060a">
 <title>{{REPO_NAME}}</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
   :root {
     --tint: {{TINT}};
-    --bg: #0d0f14;
-    --card: #161a22;
-    --line: #252b36;
-    --text: #eef1f6;
-    --muted: #9aa4b2;
+    --ink: #f7f8fb;
+    --muted: rgba(236, 241, 250, .66);
+    --faint: rgba(236, 241, 250, .42);
+    --line: rgba(255, 255, 255, .16);
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: #04060b; }
   body {
-    margin: 0;
-    background: radial-gradient(1200px 500px at 50% -200px, color-mix(in srgb, var(--tint) 28%, transparent), transparent), var(--bg);
-    color: var(--text);
-    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    margin: 0; min-height: 100vh; color: var(--ink); background: #04060b; overflow-x: hidden;
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
     -webkit-font-smoothing: antialiased;
   }
-  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
-  header { padding: 8px 0 28px; }
-  h1 { font-size: 32px; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.02em; }
-  .desc { color: var(--muted); margin: 0 0 22px; white-space: pre-line; }
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+
+  /* 液态背景光斑 */
+  .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .bg::after {
+    content: ""; position: absolute; inset: 0; opacity: .3; mix-blend-mode: overlay;
+    background-image: radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px);
+    background-size: 3px 3px;
+  }
+  .blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; animation: drift 22s ease-in-out infinite alternate; }
+  .b1 { width: 420px; height: 420px; left: -120px; top: -80px; background: radial-gradient(circle at 35% 35%, #ffd36b, #e8892f 45%, transparent 72%); }
+  .b2 { width: 380px; height: 380px; right: -130px; top: 220px; background: radial-gradient(circle at 60% 40%, #ffb347, #b3541e 48%, transparent 74%); animation-delay: -7s; opacity: .45; }
+  .b3 { width: 360px; height: 360px; left: -90px; bottom: 8%; background: radial-gradient(circle at 50% 50%, #5aa7ff, #2b5cff 46%, transparent 74%); animation-delay: -14s; opacity: .34; }
+  .b4 { width: 320px; height: 320px; right: -80px; bottom: -60px; background: radial-gradient(circle at 50% 50%, #ffd36b, #ff7ab8 52%, transparent 76%); animation-delay: -3s; opacity: .4; }
+  @keyframes drift { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(24px, 34px, 0) scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) { .blob { animation: none; } }
+
+  main { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 12px 16px 48px; }
+
+  /* 液态玻璃基底 */
+  .glass {
+    position: relative;
+    background: linear-gradient(155deg, rgba(255,255,255,.15) 0%, rgba(255,255,255,.065) 36%, rgba(255,255,255,.035) 100%);
+    border: 1px solid var(--line);
+    box-shadow: 0 18px 46px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.42), inset 0 -1px 0 rgba(255,255,255,.05);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    backdrop-filter: blur(26px) saturate(180%);
+  }
+  .glass::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(120% 70% at 12% 0%, rgba(255,255,255,.28), transparent 46%);
+    opacity: .7;
+  }
+  .glass > * { position: relative; z-index: 1; }
+  .glass-rim::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(145deg, rgba(255,255,255,.7), rgba(255,255,255,.06) 32%, rgba(255,255,255,.04) 64%, rgba(255,255,255,.4));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+  }
+
+  /* 顶栏 */
+  .topbar {
+    position: sticky; top: 10px; z-index: 20;
+    display: flex; align-items: center; gap: 9px;
+    padding: 9px 12px; border-radius: 20px; margin-bottom: 14px;
+  }
+  .mini-icon { width: 26px; height: 26px; border-radius: 8px; object-fit: cover; background: #fff; }
+  .topbar-title { font-size: 14px; font-weight: 650; letter-spacing: .01em; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill {
+    font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 999px; white-space: nowrap;
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); color: rgba(255,255,255,.82);
+  }
+  .pill.live {
+    color: #2a1d02; border-color: rgba(255,255,255,.55);
+    background: linear-gradient(180deg, #ffe49a, #f3b83e);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+  }
+
+  /* 主卡片 */
+  .hero { border-radius: 34px; padding: 22px 20px 20px; overflow: hidden; }
+  .glass > .hero-glow {
+    position: absolute; z-index: 0; left: 50%; top: -55%; width: 130%; height: 150%;
+    transform: translateX(-50%); filter: blur(26px); pointer-events: none;
+    background: radial-gradient(closest-side, rgba(255,205,92,.38), rgba(255,168,64,.12) 48%, transparent 72%);
+  }
+  .hero-head { display: flex; align-items: center; gap: 16px; }
+  .repo-icon {
+    flex: none; width: 88px; height: 88px; padding: 5px; border-radius: 26px;
+    background: linear-gradient(150deg, rgba(255,255,255,.4), rgba(255,255,255,.1));
+    border: 1px solid rgba(255,255,255,.35);
+    box-shadow: 0 12px 28px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.65);
+  }
+  .repo-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: 21px; display: block; background: #fff; }
+  .hero-text { min-width: 0; }
+  h1 { margin: 0; font-size: 29px; line-height: 1.15; font-weight: 750; letter-spacing: -.02em; }
+  .desc { margin: 6px 0 10px; font-size: 14.5px; color: var(--muted); white-space: pre-line; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,.86);
+    background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.14);
+  }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tint); box-shadow: 0 0 8px var(--tint); }
+
+  .actions { display: flex; gap: 10px; margin-top: 18px; }
   .btn {
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 11px 18px; border-radius: 12px; border: 1px solid var(--line);
-    background: var(--card); color: var(--text); text-decoration: none;
-    font-size: 15px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 12px 18px; border-radius: 16px; border: 1px solid var(--line);
+    background: linear-gradient(160deg, rgba(255,255,255,.17), rgba(255,255,255,.06));
+    color: var(--ink); font: inherit; font-size: 15px; font-weight: 650; text-decoration: none; cursor: pointer; white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 8px 20px rgba(0,0,0,.22);
+    -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+    transition: transform .12s ease, filter .12s ease;
   }
-  .btn.primary { background: var(--tint); border-color: var(--tint); color: #fff; }
-  .btn.small { padding: 7px 12px; font-size: 13px; border-radius: 9px; white-space: nowrap; }
-  .btn:active { transform: scale(0.98); }
-  .urlrow {
-    display: flex; align-items: center; gap: 8px;
-    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-    padding: 10px 14px; overflow-x: auto;
+  .btn:active { transform: scale(.975); filter: brightness(1.06); }
+  .btn.primary {
+    flex: 1; color: #241703; border-color: rgba(255,255,255,.62);
+    background: linear-gradient(180deg, #ffe8a4 0%, #ffd067 42%, #f3b43a 100%);
+    box-shadow: 0 10px 26px rgba(243,180,58,.34), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -2px 4px rgba(154,96,8,.25);
   }
-  .urlrow code { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); white-space: nowrap; }
-  h2 { font-size: 19px; margin: 30px 0 14px; display: flex; align-items: center; gap: 8px; }
-  .count { font-size: 12px; font-weight: 600; color: var(--tint); background: color-mix(in srgb, var(--tint) 16%, transparent); padding: 2px 9px; border-radius: 999px; }
+  .btn.primary svg { width: 17px; height: 17px; flex: none; }
+  .btn.small { padding: 8px 13px; font-size: 13px; border-radius: 12px; flex: none; }
+
+  .urlbox {
+    width: 100%; margin-top: 12px; display: flex; align-items: center; gap: 9px;
+    padding: 12px 14px; border-radius: 16px; color: inherit; font: inherit; cursor: pointer; text-align: left;
+    background: rgba(5, 8, 14, .34); border: 1px solid rgba(255,255,255,.12);
+    box-shadow: inset 0 2px 8px rgba(0,0,0,.35), inset 0 -1px 0 rgba(255,255,255,.06);
+  }
+  .urlbox .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 10px rgba(74,222,128,.8); }
+  .urlbox code { font: 13px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: rgba(240,244,252,.82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* 数据统计 */
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+  .stat { border-radius: 24px; padding: 15px 16px 14px; min-height: 82px; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+  .stat-label { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; color: var(--faint); }
+  .stat-value { font-size: 30px; line-height: 1.1; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 2px 14px rgba(255,205,92,.22); }
+  .stat-value.small { font-size: 15px; line-height: 1.35; font-weight: 650; letter-spacing: 0; }
+  .stat-value.gold { color: #ffd978; }
+
+  /* 软件包 */
+  .packages { margin-top: 26px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 10px; }
+  .section-head h2 { margin: 0; font-size: 20px; font-weight: 720; letter-spacing: -.01em; }
+  .glass-pill {
+    display: inline-flex; align-items: center; justify-content: center; padding: 4px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 650; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.15); color: rgba(255,255,255,.78); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    background: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.05));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 16px rgba(0,0,0,.2);
+    -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%);
+  }
+  .chip span { font-size: 11px; opacity: .65; font-variant-numeric: tabular-nums; }
+  .chip.active {
+    color: #241703; border-color: rgba(255,255,255,.7);
+    background: linear-gradient(180deg, #ffe8a4 0%, #ffd067 45%, #f3b43a 100%);
+    box-shadow: 0 8px 20px rgba(243,180,58,.32), inset 0 1px 0 rgba(255,255,255,.85);
+  }
+  .chip.active span { opacity: .7; }
+
   .pkgs { display: grid; gap: 12px; }
-  .pkg {
-    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-    padding: 16px 18px;
+  .pkg { border-radius: 26px; padding: 17px 17px 15px; }
+  .pkg-top { display: flex; align-items: flex-start; gap: 12px; }
+  .pkg-ico {
+    flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center;
+    font-size: 20px; font-weight: 750; color: #2a1b03;
+    background: linear-gradient(150deg, #fff0bd 0%, #ffd06a 45%, #eeaa2e 100%);
+    border: 1px solid rgba(255,255,255,.55);
+    box-shadow: 0 8px 18px rgba(238,170,46,.28), inset 0 1px 0 rgba(255,255,255,.8);
   }
-  .pkg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-  .pkg h3 { font-size: 17px; margin: 0; line-height: 1.35; }
-  .ver { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 6px; }
-  .meta { font-size: 12.5px; color: var(--muted); margin-top: 4px; word-break: break-all; }
-  .meta code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .pkg p { margin: 10px 0 12px; color: #cfd6e2; font-size: 14.5px; white-space: pre-line; }
-  .links { display: flex; gap: 16px; font-size: 13.5px; }
-  .links a { color: var(--tint); text-decoration: none; }
-  .empty { color: var(--muted); font-size: 14px; }
-  footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; white-space: pre-line; }
+  .pkg-title { min-width: 0; flex: 1; }
+  .pkg-title h3 { margin: 1px 0 3px; font-size: 17px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; word-break: break-word; }
+  .pkg-id { display: block; font: 11.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--faint); word-break: break-all; }
+  .ver { flex: none; font-variant-numeric: tabular-nums; }
+  .pkg-desc { margin: 12px 0; font-size: 14.5px; line-height: 1.55; color: rgba(236,241,250,.78); white-space: pre-line; word-break: break-word; }
+  .pkg-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    font-size: 11.5px; font-weight: 600; padding: 4px 9px; border-radius: 999px;
+    color: rgba(255,255,255,.78); background: rgba(255,255,255,.075); border: 1px solid rgba(255,255,255,.1);
+  }
+  .tag.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  .pkg-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+  .pkg-links { display: flex; align-items: center; gap: 14px; }
+  .dl { color: rgba(255,224,145,.95); font-size: 13px; font-weight: 600; text-decoration: none; }
+  .dl:active { opacity: .7; }
+  .empty { padding: 22px; border-radius: 24px; text-align: center; color: var(--muted); font-size: 14px; }
+
+  .footer { margin-top: 26px; border-radius: 24px; padding: 16px 18px; font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
+  .footer a { color: #ffe09a; text-decoration: none; word-break: break-all; }
+  .foot-note { margin-top: 3px; font-size: 12px; color: var(--faint); }
+
   .toast {
-    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px);
-    background: #1f2530; border: 1px solid var(--line); color: var(--text);
-    padding: 9px 16px; border-radius: 999px; font-size: 14px;
-    opacity: 0; pointer-events: none; transition: all .2s ease;
+    position: fixed; left: 50%; bottom: 26px; z-index: 50; transform: translate(-50%, 18px);
+    padding: 10px 18px; border-radius: 999px; font-size: 14px; color: #fff;
+    background: rgba(30,34,44,.72); border: 1px solid rgba(255,255,255,.2);
+    box-shadow: 0 12px 30px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.3);
+    -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+    opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (min-width: 560px) {
+    .stats { grid-template-columns: repeat(4, 1fr); }
+    .stat { min-height: 94px; }
+    h1 { font-size: 32px; }
+  }
+  @media (max-width: 380px) {
+    .repo-icon { width: 74px; height: 74px; border-radius: 22px; }
+    .repo-icon img { border-radius: 18px; }
+    h1 { font-size: 25px; }
+    .stat-value.small { font-size: 13.5px; }
+  }
 </style>
 </head>
 <body>
+<div class="bg" aria-hidden="true">
+  <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span>
+</div>
+
 <main>
-  <header>
-    <h1>{{REPO_NAME}}</h1>
-    <p class="desc">{{REPO_DESCRIPTION}}</p>
+  <nav class="topbar glass glass-rim" aria-label="仓库信息">
+    <img class="mini-icon" src="CydiaIcon.png" alt="">
+    <span class="topbar-title">{{REPO_NAME}}</span>
+    <span class="pill live">{{JAILBREAK}}</span>
+    <span class="pill">{{IOS_RANGE}}</span>
+  </nav>
+
+  <header class="hero glass glass-rim">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="hero-head">
+      <div class="repo-icon"><img src="CydiaIcon.png" alt="{{REPO_NAME}}"></div>
+      <div class="hero-text">
+        <h1>{{REPO_NAME}}</h1>
+        <p class="desc">{{REPO_DESCRIPTION}}</p>
+        <div class="badges">
+          <span class="badge">{{JAILBREAK}}</span>
+          <span class="badge">{{IOS_RANGE}}</span>
+          <span class="badge">iphoneos-arm64</span>
+        </div>
+      </div>
+    </div>
     <div class="actions">
-      <a id="add-sileo" class="btn primary" href="#">添加到 Sileo</a>
+      <a id="add-sileo" class="btn primary" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+        添加到 Sileo
+      </a>
       <button id="copy-url" class="btn" type="button">复制源地址</button>
     </div>
-    <div class="urlrow"><code id="repo-url">…</code></div>
+    <button id="urlbox" class="urlbox" type="button" aria-label="复制源地址">
+      <span class="dot"></span><code id="repo-url">…</code>
+    </button>
   </header>
 
-  <section>
-    <h2>软件包 <span class="count">{{PACKAGE_COUNT}}</span></h2>
-    <div class="pkgs">
+  <section class="stats" aria-label="仓库统计">
+    <div class="stat glass glass-rim">
+      <span class="stat-label">插件数量</span>
+      <strong class="stat-value gold">{{PACKAGE_COUNT}}</strong>
+    </div>
+    <div class="stat glass glass-rim">
+      <span class="stat-label">上次更新</span>
+      <strong class="stat-value small">{{LAST_UPDATED}}</strong>
+    </div>
+    <div class="stat glass glass-rim">
+      <span class="stat-label">越狱环境</span>
+      <strong class="stat-value small">{{JAILBREAK}}</strong>
+    </div>
+    <div class="stat glass glass-rim">
+      <span class="stat-label">支持系统</span>
+      <strong class="stat-value small">{{IOS_RANGE}}</strong>
+    </div>
+  </section>
+
+  <section class="packages">
+    <div class="section-head">
+      <h2>软件包</h2>
+      <span class="glass-pill" id="visible-count">{{PACKAGE_COUNT}}</span>
+    </div>
+    <div class="chips" id="chips" role="tablist" aria-label="分类">
+<!--CATEGORIES-->
+    </div>
+    <div class="pkgs" id="pkgs">
 <!--PACKAGES-->
     </div>
   </section>
 
-  <footer>
-    维护者：{{REPO_MAINTAINER}}
-    <br>主页：<a href="{{REPO_HOMEPAGE}}" style="color:var(--tint)">{{REPO_HOMEPAGE}}</a>
+  <footer class="footer glass glass-rim">
+    <div>维护者：{{REPO_MAINTAINER}}</div>
+    <div>主页：<a href="{{REPO_HOMEPAGE}}" target="_blank" rel="noopener">{{REPO_HOMEPAGE}}</a></div>
+    <div class="foot-note">仅支持 {{JAILBREAK}} · {{IOS_RANGE}}（iphoneos-arm64）</div>
   </footer>
 </main>
+
 <div class="toast" id="toast">已复制源地址</div>
+
 <script>
 (function () {
   var base = location.origin + location.pathname.replace(/\/?$/, '/');
   var urlEl = document.getElementById('repo-url');
   var addBtn = document.getElementById('add-sileo');
-  var copyBtn = document.getElementById('copy-url');
   var toast = document.getElementById('toast');
   urlEl.textContent = base;
   addBtn.href = 'sileo://source/' + base;
 
+  var toastTimer;
   function showToast(msg) {
     toast.textContent = msg || '已复制源地址';
     toast.classList.add('show');
-    setTimeout(function () { toast.classList.remove('show'); }, 1600);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 1600);
   }
-  copyBtn.addEventListener('click', function () {
-    var done = function () { showToast('已复制源地址'); };
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(base).then(done, fallback);
-    } else {
-      fallback();
-    }
+  function copyUrl() {
+    function done() { showToast('已复制源地址'); }
     function fallback() {
       var ta = document.createElement('textarea');
       ta.value = base;
+      ta.setAttribute('readonly', '');
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand('copy'); done(); } catch (e) { showToast('长按上方地址复制'); }
+      try { document.execCommand('copy'); done(); } catch (e) { showToast('长按地址复制'); }
       document.body.removeChild(ta);
     }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(base).then(done, fallback);
+    else fallback();
+  }
+  document.getElementById('copy-url').addEventListener('click', copyUrl);
+  document.getElementById('urlbox').addEventListener('click', copyUrl);
+
+  var chips = Array.prototype.slice.call(document.querySelectorAll('#chips .chip'));
+  var cards = Array.prototype.slice.call(document.querySelectorAll('#pkgs .pkg'));
+  var visibleCount = document.getElementById('visible-count');
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      chips.forEach(function (c) { c.classList.remove('active'); });
+      chip.classList.add('active');
+      var filter = chip.getAttribute('data-filter');
+      var shown = 0;
+      cards.forEach(function (card) {
+        var ok = filter === '*' || card.getAttribute('data-section') === filter;
+        card.style.display = ok ? '' : 'none';
+        if (ok) shown++;
+      });
+      if (visibleCount) visibleCount.textContent = shown;
+    });
   });
 })();
 </script>

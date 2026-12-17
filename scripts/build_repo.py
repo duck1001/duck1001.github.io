@@ -33,6 +33,7 @@ import subprocess
 import sys
 import tarfile
 import urllib.parse
+from datetime import datetime, timedelta, timezone
 from email.utils import formatdate
 from pathlib import Path
 
@@ -178,6 +179,11 @@ def build_entry(deb: Path, cfg: dict, warn):
         warn(f"跳过 {deb.name}: control 缺少 Package/Version/Architecture")
         return None
 
+    allowed = cfg.get("filter_architectures")
+    if allowed and arch not in allowed:
+        warn(f"跳过 {deb.name}: Architecture {arch} 不在支持列表 {allowed}")
+        return None
+
     fields: dict[str, str] = {}
     order: list[str] = []
     for lk in raw_order:
@@ -202,6 +208,18 @@ def build_entry(deb: Path, cfg: dict, warn):
         setf("Author", raw.get("maintainer") or cfg.get("maintainer", "Unknown <unknown@example.com>"))
     if "maintainer" not in fields:
         setf("Maintainer", fields["author"] if "author" in fields else cfg.get("maintainer", "Unknown <unknown@example.com>"))
+
+    # 固件兼容区间：把 Depends 里的 firmware 条件统一替换成 ios_min / ios_max_exclusive 区间
+    ios_min, ios_max = cfg.get("ios_min"), cfg.get("ios_max_exclusive")
+    if ios_min or ios_max:
+        deps = fields.get("depends", "")
+        parts = [p.strip() for p in deps.split(",") if p.strip()]
+        keep = [p for p in parts if not p.lower().startswith("firmware")]
+        if ios_min:
+            keep.append(f"firmware (>= {ios_min})")
+        if ios_max:
+            keep.append(f"firmware (<< {ios_max})")
+        setf("Depends", ", ".join(keep))
 
     # 相对路径的展示资源转成绝对 URL（需在 repo.config.json 里填 base_url）
     base = (cfg.get("base_url") or "").rstrip("/")
@@ -306,44 +324,90 @@ def human_size(n: int) -> str:
     return f"{n / 1048576:.2f} MB"
 
 
+SECTION_ZH = {
+    "Tweaks": "插件", "Themes": "主题", "Theme": "主题",
+    "Utilities": "工具", "Utility": "工具", "System": "系统",
+    "Development": "开发", "Widgets": "小组件", "Wallpaper": "壁纸",
+    "Networking": "网络", "Security": "安全", "Terminal": "终端",
+    "Applications": "应用", "Sound": "音效", "Multimedia": "多媒体",
+    "Fonts": "字体", "Keyboards": "键盘", "Addons": "扩展",
+    "Packaging": "打包", "Text Editors": "文本编辑", "Toys": "娱乐",
+}
+
+
+def section_zh(sec: str) -> str:
+    return SECTION_ZH.get(sec, sec)
+
+
+def render_categories(entries: list[dict]) -> str:
+    counts: dict[str, int] = {}
+    for e in entries:
+        sec = e["fields"].get("section", "Tweaks")
+        counts[sec] = counts.get(sec, 0) + 1
+    chips = [f'<button type="button" class="chip active" data-filter="*">全部 <span>{len(entries)}</span></button>']
+    for sec, n in counts.items():
+        chips.append(
+            f'<button type="button" class="chip" data-filter="{esc(sec)}">'
+            f'{esc(section_zh(sec))} <span>{n}</span></button>'
+        )
+    return "\n".join(chips)
+
+
 def render_cards(entries: list[dict]) -> str:
     cards = []
     for e in entries:
         f = e["fields"]
         pkg = e["package"]
+        name = f.get("name", pkg)
+        sec = f.get("section", "Tweaks")
         desc = (f.get("description") or "").split("\n")[0]
         fname = f.get("filename", "")
         link = ""
         if f.get("depiction", "").startswith(("http://", "https://")):
-            link = f'<a href="{esc(f["depiction"])}" target="_blank" rel="noopener">详情</a>'
+            link = f'<a class="dl" href="{esc(f["depiction"])}" target="_blank" rel="noopener">详情页</a>'
         size_txt = human_size(int(f.get("size", 0)))
+        initial = (name.strip() or pkg)[0].upper()
         cards.append(
-            f'<article class="pkg" id="{esc(pkg)}">'
-            f'<div class="pkg-head"><div>'
-            f'<h3>{esc(f.get("name", pkg))} <span class="ver">v{esc(e["version"])}</span></h3>'
-            f'<div class="meta"><code>{esc(pkg)}</code> · {esc(e["arch"])} · {esc(size_txt)}</div>'
-            f'</div><a class="btn small" href="sileo://package/{esc(pkg)}">在 Sileo 打开</a></div>'
-            f'<p>{esc(desc)}</p>'
-            f'<div class="links"><a href="{esc(fname)}">下载 .deb</a>{link}</div>'
+            f'<article class="pkg glass" id="{esc(pkg)}" data-section="{esc(sec)}">'
+            f'<div class="pkg-top">'
+            f'<div class="pkg-ico" aria-hidden="true">{esc(initial)}</div>'
+            f'<div class="pkg-title"><h3>{esc(name)}</h3>'
+            f'<code class="pkg-id">{esc(pkg)}</code></div>'
+            f'<span class="ver glass-pill">v{esc(e["version"])}</span>'
+            f'</div>'
+            f'<p class="pkg-desc">{esc(desc)}</p>'
+            f'<div class="pkg-meta">'
+            f'<span class="tag">{esc(section_zh(sec))}</span>'
+            f'<span class="tag mono">{esc(e["arch"])}</span>'
+            f'<span class="tag">{esc(size_txt)}</span>'
+            f'</div>'
+            f'<div class="pkg-foot">'
+            f'<a class="btn primary small" href="sileo://package/{esc(pkg)}">在 Sileo 打开</a>'
+            f'<div class="pkg-links"><a class="dl" href="{esc(fname)}">下载 .deb</a>{link}</div>'
+            f'</div>'
             f'</article>'
         )
-    return "\n".join(cards) or '<p class="empty">还没有软件包，把 .deb 放进 debs/ 再推送一次吧。</p>'
+    return "\n".join(cards) or '<p class="empty glass">还没有软件包，把 .deb 放进 debs/ 再推送一次吧。</p>'
 
 
-def render_index(cfg: dict, entries: list[dict], total_size: int):
+def render_index(cfg: dict, entries: list[dict], total_size: int, last_updated: str):
     tpl = WEB_TEMPLATE.read_text(encoding="utf-8") if WEB_TEMPLATE.exists() else DEFAULT_TEMPLATE
     repl = {
         "REPO_NAME": esc(cfg.get("name", "My Sileo Repo")),
         "REPO_DESCRIPTION": esc(cfg.get("description", "")),
         "REPO_MAINTAINER": esc(cfg.get("maintainer", "")),
         "REPO_HOMEPAGE": esc(cfg.get("homepage", "")),
-        "TINT": esc(cfg.get("tint", "#4f8cff")),
+        "TINT": esc(cfg.get("tint", "#ffcf5c")),
         "PACKAGE_COUNT": str(len(entries)),
+        "LAST_UPDATED": esc(last_updated),
+        "JAILBREAK": esc(cfg.get("jailbreak", "RootHide")),
+        "IOS_RANGE": esc(cfg.get("ios_range", "iOS 15–16")),
         "TOTAL_SIZE": esc(f"{total_size / 1024:.1f} KB" if total_size < 1024 * 1024 else f"{total_size / 1048576:.2f} MB"),
     }
     out = tpl
     for k, v in repl.items():
         out = out.replace("{{" + k + "}}", v)
+    out = out.replace("<!--CATEGORIES-->", render_categories(entries))
     return out.replace("<!--PACKAGES-->", render_cards(entries))
 
 
@@ -352,7 +416,9 @@ DEFAULT_TEMPLATE = """<!doctype html>
 <title>{{REPO_NAME}}</title>
 <style>body{font-family:-apple-system,sans-serif;background:#0f1115;color:#eee;margin:0;padding:24px}a{color:{{TINT}}}</style>
 </head><body><main><h1>{{REPO_NAME}}</h1><p>{{REPO_DESCRIPTION}}</p>
+<p>插件数量：{{PACKAGE_COUNT}} · 上次更新：{{LAST_UPDATED}} · {{JAILBREAK}} · {{IOS_RANGE}}</p>
 <p><a id="add-sileo" href="#">添加到 Sileo</a></p><p><code id="repo-url"></code></p>
+<div id="chips"><!--CATEGORIES--></div>
 <!--PACKAGES-->
 <p>{{REPO_MAINTAINER}}</p></main>
 <script>(function(){var b=location.origin+location.pathname.replace(/\\/?$/,'/');document.getElementById('repo-url').textContent=b;document.getElementById('add-sileo').href='sileo://source/'+b;})();</script>
@@ -401,7 +467,7 @@ def main() -> int:
     else:
         (SITE_DIR / "debs").mkdir()
 
-    for extra in ("depictions", "assets", "CNAME", "icon.png", "banner.png"):
+    for extra in ("depictions", "assets", "CNAME", "CydiaIcon.png", "icon.png", "banner.png"):
         p = ROOT / extra
         if p.is_dir():
             shutil.copytree(p, SITE_DIR / p.name)
@@ -414,7 +480,8 @@ def main() -> int:
     (SITE_DIR / ".nojekyll").write_text("")
 
     total_size = sum(int(e["fields"]["size"]) for e in entries)
-    (SITE_DIR / "index.html").write_text(render_index(cfg, entries, total_size), encoding="utf-8")
+    last_updated = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M")
+    (SITE_DIR / "index.html").write_text(render_index(cfg, entries, total_size, last_updated), encoding="utf-8")
 
     print(f"已生成 {len(entries)} 个软件包 -> {SITE_DIR}")
     for e in entries:

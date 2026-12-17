@@ -1,17 +1,23 @@
 {
-  "name": "My Sileo Repo",
-  "label": "MyRepo",
-  "origin": "MyRepo",
-  "description": "A jailbreak repo hosted on GitHub Pages",
+  "name": "HUAJI Repo",
+  "label": "HUAJI",
+  "origin": "HUAJI",
+  "description": "RootHide · iOS 15–16 越狱插件源",
   "maintainer": "duck1001 <duck1001@users.noreply.github.com>",
-  "homepage": "https://github.com/duck1001/sileo-repo",
-  "base_url": "https://duck1001.github.io/sileo-repo",
-  "tint": "#4f8cff",
+  "homepage": "https://github.com/duck1001/duck1001.github.io",
+  "base_url": "https://duck1001.github.io",
+  "tint": "#ffcf5c",
   "suite": "stable",
   "codename": "ios",
   "version": "1.0",
   "architectures": [
-    "iphoneos-arm64",
-    "iphoneos-arm"
-  ]
+    "iphoneos-arm64"
+  ],
+  "filter_architectures": [
+    "iphoneos-arm64"
+  ],
+  "jailbreak": "RootHide",
+  "ios_range": "iOS 15–16",
+  "ios_min": "15.0",
+  "ios_max_exclusive": "17.0"
 }

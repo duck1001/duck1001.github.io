@@ -95,7 +95,10 @@ def main() -> int:
     else:
         print(f"复用已有仓库: https://github.com/{login}/{repo}")
 
-    base_url = f"https://{login}.github.io/{repo}"
+    if repo.lower() == f"{login}.github.io".lower():
+        base_url = f"https://{login}.github.io"
+    else:
+        base_url = f"https://{login}.github.io/{repo}"
     cfg_path = ROOT / "repo.config.json"
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     cfg["maintainer"] = f"{login} <{login}@users.noreply.github.com>"
@@ -150,15 +153,13 @@ def main() -> int:
                   token, {"ref": "main"}, ok=(204, 200))
     print(f"触发工作流: HTTP {code}")
 
-    # 轮询最新一次运行
-    run_id = None
+    # 轮询本次 workflow_dispatch 触发的运行（push 触发的那个可能被 concurrency 取消）
     deadline = time.time() + 15 * 60
     while time.time() < deadline:
-        code, runs = api("GET", f"/repos/{login}/{repo}/actions/workflows/pages.yml/runs?per_page=5",
+        code, runs = api("GET", f"/repos/{login}/{repo}/actions/workflows/pages.yml/runs?per_page=10&event=workflow_dispatch",
                          token, ok=(200,))
         if code == 200 and runs.get("workflow_runs"):
             r = runs["workflow_runs"][0]
-            run_id = r["id"]
             print(f"  run #{r['run_number']}: {r['status']} / {r['conclusion']}")
             if r["status"] == "completed":
                 if r["conclusion"] != "success":
