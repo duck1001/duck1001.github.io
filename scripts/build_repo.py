@@ -154,6 +154,8 @@ def parse_control(text: str):
         key, val = raw.split(":", 1)
         lk = key.strip().lower()
         cur = lk
+        if not val.strip():
+            continue
         fields[lk] = val.strip()
         if lk not in order:
             order.append(lk)
@@ -200,7 +202,9 @@ def build_entry(deb: Path, cfg: dict, warn):
 
     if "name" not in fields:
         setf("Name", pkg)
-    if "section" not in fields:
+    if cfg.get("force_section"):
+        setf("Section", cfg["force_section"])
+    elif "section" not in fields:
         setf("Section", "Tweaks")
     if "description" not in fields:
         setf("Description", "No description provided.")

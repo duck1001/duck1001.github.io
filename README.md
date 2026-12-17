@@ -8,7 +8,7 @@
 .
 ├── .github/workflows/pages.yml   # 推送后自动构建索引 + 部署 Pages
 ├── repo.config.json              # 源名称 / 描述 / 维护者 / base_url 等配置
-├── debs/                         # 放 .deb（自带两个 com.example.hellorepo 占位测试包）
+├── debs/                         # 放 .deb（当前 11 个 RootHide iphoneos-arm64e 包）
 ├── depictions/                   # Sileo 原生描述的 JSON（示例：com.example.hellotweak.json）
 ├── scripts/
 │   ├── build_repo.py             # 核心：扫描 debs/，生成 _site/（Packages*、Release、index.html）
@@ -71,7 +71,9 @@ _site/
 | `homepage` | 落地页底部的主页链接 |
 | `base_url` | 站点根 URL，如 `https://duck1001.github.io`（不带末尾 `/`）。在 GitHub Actions 里留空也会自动按 `GITHUB_REPOSITORY` 推导；本地构建时建议填上，用于把 `SileoDepiction: depictions/xxx.json` 这类相对路径补成绝对 URL |
 | `tint` | 落地页主题色 |
-| `architectures` | `Release` 的 `Architectures`，默认 `iphoneos-arm64 iphoneos-arm` |
+| `architectures` | `Release` 的 `Architectures`，现为 `iphoneos-arm64e`（RootHide） |
+| `filter_architectures` | 只收这些架构的 deb，其它架构会被跳过；现为 `["iphoneos-arm64e"]` |
+| `force_section` | 把所有包的 Section 统一写成该分类，现为 `RootHide` |
 
 > 每次发版后 `Packages` 里的 `Filename` / `Size` / `SHA256` / `SHA512` / `MD5sum` 都由脚本自动重算，deb 的 control 里不用自己写这些字段。
 
@@ -124,9 +126,9 @@ Tag: compatible_min::ios15.0
 
 ### 架构说明
 
-- **rootless（无根越狱）**：`iphoneos-arm64`，文件装到 `/var/jb/...`。Dopamine（iOS 15–16）、Taurine 等用这个。Theos 里加 `THEOS_PACKAGE_SCHEME = rootless`。
+- **RootHide（无根越狱）**：`iphoneos-arm64e`，文件装到 `/var/jb/...`。仓库的 `filter_architectures` 和 `Release` 都只认 `iphoneos-arm64e`，`Section` 统一为 `RootHide`。
 - **rootful（有根越狱）**：`iphoneos-arm`，文件装到 `/` 下。checkra1n / palera1n rootful / unc0ver 等。
-- 两种架构可以同时放在 `debs/`，Sileo 会按设备只显示/安装匹配架构的包。
+- 其它架构（`iphoneos-arm64` / `iphoneos-arm`）的 deb 会被 `build_repo.py` 跳过并打印 WARN。
 
 ## 五、用 Theos 编示例 tweak
 
@@ -164,4 +166,4 @@ python3 scripts/build_repo.py
 | 新 deb 没出现在 Sileo | Actions 是否失败；Sileo 源页面下拉刷新；`Packages` 里的包名是否和旧版本重复且版本没变 |
 | 某个 deb 没进索引 | 看 Actions 日志里的 `WARN: 处理 xxx.deb 失败`；多半是 control 缺必需字段或缺 `zstandard` |
 | SileoDepiction 打开 404 | 在 `repo.config.json` 填好 `base_url`（或依赖 Actions 自动推导）后重新构建 |
-| 想删掉测试包 | 删除 `debs/com.example.hellorepo_*`，提交推送即可；设备上已安装的可正常卸载 |
+
