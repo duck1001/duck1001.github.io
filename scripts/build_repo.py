@@ -173,6 +173,48 @@ def hash_file(path: Path):
     return size, {k: v.hexdigest() for k, v in h.items()}
 
 
+def _ver_tuple(v: str):
+    parts = []
+    for x in re.split(r"[.\-:]", v):
+        m = re.match(r"(\d+)", x)
+        parts.append(int(m.group(1)) if m else 0)
+    while len(parts) < 3:
+        parts.append(0)
+    return tuple(parts)
+
+
+def apply_firmware_bounds(deps: str, cfg: dict) -> str:
+    """把 Depends 里的纯 firmware 约束与配置区间取交集，并统一补齐上下界。"""
+    ios_min, ios_max = cfg.get("ios_min"), cfg.get("ios_max_exclusive")
+    if not ios_min and not ios_max:
+        return deps
+    lo = (_ver_tuple(ios_min), ios_min) if ios_min else None
+    hi = (_ver_tuple(ios_max), ios_max) if ios_max else None
+
+    clauses = [c.strip() for c in deps.split(",") if c.strip()]
+    keep = []
+    for c in clauses:
+        # 含 | 的备选依赖原样保留，避免误删 org.swift.libswift 这类备选
+        if "|" in c or not c.lower().startswith("firmware"):
+            keep.append(c)
+            continue
+        for op, ver in re.findall(r"(>>|>=|<=|<<|>|<)\s*([0-9][0-9A-Za-z.\-+]*)", c):
+            t = _ver_tuple(ver)
+            if op in (">=", ">"):
+                if lo is None or t > lo[0]:
+                    lo = (t, ver)
+            elif op in ("<<", "<", "<="):
+                if hi is None or t < hi[0]:
+                    hi = (t, ver)
+
+    extra = []
+    if lo is not None:
+        extra.append(f"firmware (>= {lo[1]})")
+    if hi is not None:
+        extra.append(f"firmware (<< {hi[1]})")
+    return ", ".join(keep + extra)
+
+
 def build_entry(deb: Path, cfg: dict, warn):
     raw, raw_order = parse_control(read_control(deb))
 
@@ -213,17 +255,9 @@ def build_entry(deb: Path, cfg: dict, warn):
     if "maintainer" not in fields:
         setf("Maintainer", fields["author"] if "author" in fields else cfg.get("maintainer", "Unknown <unknown@example.com>"))
 
-    # 固件兼容区间：把 Depends 里的 firmware 条件统一替换成 ios_min / ios_max_exclusive 区间
-    ios_min, ios_max = cfg.get("ios_min"), cfg.get("ios_max_exclusive")
-    if ios_min or ios_max:
-        deps = fields.get("depends", "")
-        parts = [p.strip() for p in deps.split(",") if p.strip()]
-        keep = [p for p in parts if not p.lower().startswith("firmware")]
-        if ios_min:
-            keep.append(f"firmware (>= {ios_min})")
-        if ios_max:
-            keep.append(f"firmware (<< {ios_max})")
-        setf("Depends", ", ".join(keep))
+    # 固件兼容区间：把纯 firmware 约束与 ios_min / ios_max_exclusive 取交集
+    if cfg.get("ios_min") or cfg.get("ios_max_exclusive"):
+        setf("Depends", apply_firmware_bounds(fields.get("depends", ""), cfg))
 
     # 相对路径的展示资源转成绝对 URL（需在 repo.config.json 里填 base_url）
     base = (cfg.get("base_url") or "").rstrip("/")
