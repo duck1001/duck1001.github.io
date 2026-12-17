@@ -3,12 +3,15 @@
   "label": "MyRepo",
   "origin": "MyRepo",
   "description": "A jailbreak repo hosted on GitHub Pages",
-  "maintainer": "Your Name <you@example.com>",
-  "homepage": "https://github.com/USER/REPO",
-  "base_url": "",
+  "maintainer": "duck1001 <duck1001@users.noreply.github.com>",
+  "homepage": "https://github.com/duck1001/sileo-repo",
+  "base_url": "https://duck1001.github.io/sileo-repo",
   "tint": "#4f8cff",
   "suite": "stable",
   "codename": "ios",
   "version": "1.0",
-  "architectures": ["iphoneos-arm64", "iphoneos-arm"]
+  "architectures": [
+    "iphoneos-arm64",
+    "iphoneos-arm"
+  ]
 }

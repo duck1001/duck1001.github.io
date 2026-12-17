@@ -3,8 +3,8 @@ Name: HelloTweak
 Version: 1.0.0
 Architecture: iphoneos-arm64
 Description: 一个 rootless SpringBoard 弹窗示例 tweak。
-Maintainer: Your Name <you@example.com>
-Author: Your Name <you@example.com>
+Maintainer: duck1001 <duck1001@users.noreply.github.com>
+Author: duck1001 <duck1001@users.noreply.github.com>
 Section: Tweaks
 Depends: mobilesubstrate
 SileoDepiction: depictions/com.example.hellotweak.json
