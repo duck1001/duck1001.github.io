@@ -20,5 +20,10 @@
   "ios_range": "iOS 15–16",
   "ios_min": "15.0",
   "ios_max_exclusive": "17.0",
-  "force_section": "RootHide"
+  "force_section": "RootHide",
+  "overrides": {
+    "com.duck.ins": {
+      "Name": "ins自用"
+    }
+  }
 }

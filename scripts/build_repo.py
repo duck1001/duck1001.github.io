@@ -267,6 +267,10 @@ def build_entry(deb: Path, cfg: dict, warn):
             if v and not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", v) and not v.startswith("//"):
                 fields[key] = f"{base}/{v.lstrip('/')}"
 
+    # 单包字段覆盖：repo.config.json 的 overrides[package][字段] = 值
+    for key, val in (cfg.get("overrides") or {}).get(pkg, {}).items():
+        setf(key, str(val))
+
     size, digests = hash_file(deb)
     setf("Filename", urllib.parse.quote("debs/" + deb.name, safe="/"))
     setf("Size", str(size))
